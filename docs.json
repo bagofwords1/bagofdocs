@@ -146,7 +146,8 @@
               "bow-fast/overview",
               "bow-fast/custom-queries",
               "bow-fast/row-level-security",
-              "bow-fast/clickhouse-cloud-costs"
+              "bow-fast/clickhouse-cloud-costs",
+              "data-sources/live-access-rules"
             ]
           }
         ]
