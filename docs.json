@@ -52,10 +52,10 @@
         ]
       },
       {
-        "group": "Agent Sandboxes",
+        "group": "Sandbox",
         "pages": [
           "sandboxes/overview",
-          "sandboxes/computes",
+          "sandboxes/compute",
           "sandboxes/environments",
           "sandboxes/run-code",
           "sandboxes/manage",

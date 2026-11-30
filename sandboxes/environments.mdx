@@ -21,7 +21,7 @@ Select **New environment**.
 |---|---|
 | **Name**, **Description** | The agent reads the description when it chooses an environment, so say what the environment is for |
 | **Image** | Any container image the compute can pull, for example `python:3.12-bookworm` or one from your own registry. For Node or Go work, use an image that has that toolchain |
-| **CPUs**, **Memory (MB)**, **Disk (MB)** | Limits for each sandbox. They are also what a sandbox counts for against its compute's [capacity](/sandboxes/computes#capacity) |
+| **CPUs**, **Memory (MB)**, **Disk (MB)** | Limits for each sandbox. They are also what a sandbox counts for against its compute's [capacity](/sandboxes/compute#capacity) |
 | **Timeout (seconds)** | A single run is stopped when it passes this. At most 3600 |
 | **Network policy** | What code in the sandbox can reach. See [below](#network-policy) |
 | **Ask before a run** | Whether the person in the chat must allow a run first. See [below](#ask-before-a-run) |
@@ -75,7 +75,7 @@ If the setup or start script fails three times in a row, BOW refuses new sandbox
 
 ## Volumes
 
-Select **Mount a volume** to mount a [compute's volume](/sandboxes/computes#volumes) in every sandbox of the environment. For each mount you choose the **Volume**, the **Path in the sandbox**, and:
+Select **Mount a volume** to mount a [compute's volume](/sandboxes/compute#volumes) in every sandbox of the environment. For each mount you choose the **Volume**, the **Path in the sandbox**, and:
 
 - **Read-only**: code can read the volume but not change it.
 - **Who sees what is written**: **Each report gets its own folder**, so a sandbox sees only what its own report wrote, or **Shared by every sandbox**.
@@ -111,6 +111,6 @@ Deleting an environment stops reports from starting sandboxes from it. If sandbo
 
 ## Related
 
-- [Computes](/sandboxes/computes)
+- [Compute](/sandboxes/compute)
 - [Network and security](/sandboxes/network-and-security)
 - [Roles & permissions](/users/roles-and-permissions)

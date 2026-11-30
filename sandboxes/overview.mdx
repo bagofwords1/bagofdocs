@@ -1,16 +1,16 @@
 ---
-title: "Agent sandboxes"
+title: "Sandbox"
 description: "Give agents an isolated container on your own servers where they run code, install packages and save files to the report."
 icon: "box"
 keywords: ["sandbox", "code execution", "container", "python", "packages", "gVisor", "compute", "environment"]
 ---
 
-An agent sandbox is an isolated container where an agent runs code for one report. The agent can run Python, Node, Go or shell code there, install packages, keep files between runs, and save the files it produces to the report.
+A sandbox is an isolated container where an agent runs code for one report. The agent can run Python, Node, Go or shell code there, install packages, keep files between runs, and save the files it produces to the report.
 
 Sandboxes run on Linux servers that you provide. BOW connects to each server over SSH, prepares it, and starts one container per report.
 
 <Note>
-  Agent sandboxes are off until an admin turns them on. Setting them up takes a server, an environment and one switch. See [Turn sandboxes on](#turn-sandboxes-on).
+  Sandboxes are off until an admin turns them on. Setting them up takes a server, an environment and one switch. See [Turn sandboxes on](#turn-sandboxes-on).
 </Note>
 
 ## What agents use a sandbox for
@@ -47,7 +47,7 @@ Setting sandboxes up needs a separate permission, **Manage Sandboxes**. It is ke
 
 <Steps>
   <Step title="Add and prepare a compute">
-    Add a Linux server, confirm its identity, bootstrap it and enable it. See [Computes](/sandboxes/computes).
+    Add a Linux server, confirm its identity, bootstrap it and enable it. See [Compute](/sandboxes/compute).
   </Step>
   <Step title="Create or adjust an environment">
     BOW creates a **Default** environment for you: Python with common data packages and no network. Edit it or add your own, and choose who may use it. See [Environments](/sandboxes/environments).
@@ -60,7 +60,7 @@ Setting sandboxes up needs a separate permission, **Manage Sandboxes**. It is ke
   </Step>
 </Steps>
 
-![The Sandbox settings tab with agent sandboxes turned on](/images/sandboxes/settings-tab.png)
+![The Sandbox settings tab with sandboxes turned on](/images/sandboxes/settings-tab.png)
 
 From then on, people with access can ask an agent in a report to run code. See [Run code in a report](/sandboxes/run-code).
 
@@ -76,7 +76,7 @@ Treat everything outside `/workspace/outputs` as a cache. Sandboxes are stopped 
 
 ## Related
 
-- [Computes](/sandboxes/computes) — add and prepare the servers sandboxes run on.
+- [Compute](/sandboxes/compute) — add and prepare the servers sandboxes run on.
 - [Environments](/sandboxes/environments) — images, limits, network policy, scripts, volumes and access.
 - [Run code in a report](/sandboxes/run-code) — what people see in the chat.
 - [Manage sandboxes](/sandboxes/manage) — the list of sandboxes, lifetimes, limits and snapshots.
