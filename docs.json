@@ -52,6 +52,17 @@
         ]
       },
       {
+        "group": "Sandbox",
+        "pages": [
+          "sandboxes/overview",
+          "sandboxes/compute",
+          "sandboxes/environments",
+          "sandboxes/run-code",
+          "sandboxes/manage",
+          "sandboxes/network-and-security"
+        ]
+      },
+      {
         "group": "Users",
         "pages": [
           "users/roles-and-permissions"
