@@ -47,6 +47,48 @@ Authorization: Bearer bow_...
 
 Send more questions to the same report to continue the conversation. To stream the answer as it is written, add `"stream": true` and see [Embed BOW Chat](/guides/embed#stream-a-completion) for the event format.
 
+## Scope the conversation to a folder
+
+Instead of naming agents one by one, you can point the conversation at one or more **folders**. The conversation can then use every agent in those folders, including subfolders, that the caller has access to, along with the folders' instructions and files. BOW picks the right agent for each question.
+
+Folder IDs come from `GET /api/folders`.
+
+<Tabs>
+  <Tab title="Folder only">
+    ```bash
+    curl -X POST "$BOW_URL/api/reports" \
+      -H "Authorization: Bearer $BOW_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"title": "Finance Q&A", "agent_folder_ids": ["<folder-id>"]}'
+    ```
+
+    BOW chooses among the folder's agents on each turn.
+  </Tab>
+  <Tab title="Folder and agent">
+    ```bash
+    curl -X POST "$BOW_URL/api/reports" \
+      -H "Authorization: Bearer $BOW_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"title": "Finance Q&A", "agent_folder_ids": ["<folder-id>"], "data_sources": ["<agent-id>"]}'
+    ```
+
+    The conversation starts on the agent you name, and can still use the other agents in the folder when a question needs them.
+  </Tab>
+</Tabs>
+
+Then ask questions with `POST /api/reports/$REPORT_ID/completions` exactly as in the quickstart.
+
+| Field | What it does |
+| --- | --- |
+| `agent_folder_ids` | The folders the conversation can use. The caller must have access to each one, or the request fails. |
+| `agent_folder_id` | Shorthand for a single folder. Ignored when `agent_folder_ids` is set. |
+
+To change the folders later, send `agent_folder_ids` with `PUT /api/reports/{id}`. Sending `data_sources` on its own in a `PUT` removes the folder scope.
+
+<Note>
+  Service accounts can't call `GET /api/folders`. Look up the folder ID with a personal API key, or copy it from the app, and pass it to the service account's requests.
+</Note>
+
 ## Customize the conversation
 
 Set these when you create the report, or change them later with `PUT /api/reports/{id}`. They apply to every turn on the report.
@@ -66,6 +108,7 @@ Set these when you create the report, or change them later with `PUT /api/report
 | Field | What it does |
 | --- | --- |
 | `data_sources` | The agents the conversation can use. |
+| `agent_folder_ids` | The folders the conversation can use. See [Scope the conversation to a folder](#scope-the-conversation-to-a-folder). |
 | `model_id` | The model to use. Take the `id` from `GET /api/llm/models`. Omit it to use the default. |
 | `reasoning_effort` | How much the model thinks before it answers. See [Reasoning effort](#reasoning-effort). |
 | `follow_ups` | `false` stops suggested next questions. |
