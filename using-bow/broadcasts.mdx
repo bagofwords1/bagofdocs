@@ -1,0 +1,136 @@
+---
+title: "Send each person their own numbers with broadcasts"
+sidebarTitle: "Broadcasts"
+description: "Send one message to many people from a report, each with their own numbers, by in-app notification, email or Slack. Every first send is reviewed."
+icon: "megaphone"
+keywords:
+  - "broadcast"
+  - "bursting"
+  - "send"
+  - "email"
+  - "slack"
+  - "notification"
+  - "personalized"
+---
+
+A broadcast sends one message to many people from a report. Each person can get their own numbers, for example every sales rep gets their quota attainment. The agent does the analysis, and the broadcast sends the resulting table. Nothing goes out until someone reviews it.
+
+![A broadcast card in the chat, with two samples ready to send](/images/broadcasts/card.png)
+
+## Before you start
+
+- **Broadcasts are on.** An admin can turn them off in **Settings → AI Settings → Broadcasts**. They are on by default.
+- **You have the permissions.** `create_broadcasts` lets you set up broadcasts and send yourself tests. `send_broadcasts` lets you approve a real send. `manage_broadcasts` lets you see, pause and take over every broadcast in the organization. See [Roles and permissions](/users/roles-and-permissions).
+
+## Create a broadcast
+
+In a report, ask the agent for a table with one row per person and an email column, then ask it to send it. For example:
+
+> _Show each active rep's quota attainment and team rank, then send each rep their own numbers by email._
+
+The agent creates the broadcast and shows a card in the chat with who gets it, the data, the channels, when it sends, and a few sample messages. Click **Open** to see the broadcast in the **Broadcast** tab of the report panel.
+
+A broadcast can be:
+
+- **Personal:** each person gets their own row, and optionally their own detail rows as a table or a file. Each person's message only ever sees their own data.
+- **Same for everyone:** one message, optionally with a shared table, sent to a group of people. A broadcast doesn't need any data to send.
+
+The message is either a template with `{{column}}` values, or written by AI from each person's data. Messages are written by the organization's small default model unless the broadcast or the organization picks another one.
+
+## Review and approve
+
+The **Broadcast** tab shows the setup and the messages. Pick a person to read their message, or step through people with the arrows. Filter by **Ready**, **Failed**, **Not written**, **Edited** or **Left out**.
+
+![Reviewing broadcast messages one person at a time](/images/broadcasts/review.png)
+
+For each message you can:
+
+- **Edit** it by hand. Your edit is kept when samples are remade.
+- **Rewrite** it with AI.
+- **Send me a test** to see exactly what the person gets.
+- **Leave out** the person from this send, and **Put back** later.
+
+When it looks right, click **Approve & send**. To send at a set time, turn on **Send later**. Sending continues if you close the page, and the card shows progress until it reads **Sent to N people**.
+
+### What blocks approval
+
+A message **fails** when it is empty, its attachment couldn't be made, or no channel reaches the person. Failed messages are not sent and block approval until you write them again or leave the person out.
+
+A run can't be approved when there is no one to send to: the data has no rows, the audience is empty, or no one in it can be reached.
+
+![A run with no one to send to](/images/broadcasts/no-recipients.png)
+
+A run to more people than **Second approver above** (default 100) needs a second person with `send_broadcasts` to approve it.
+
+## Schedule a broadcast
+
+In **Edit setup → Where & when**, choose a schedule: **Mondays 08:00**, **1st of the month 08:00**, **Every day 08:00**, or **Custom (cron)**. Times are UTC. Each run can either rerun the saved queries or ask the agent to redo the analysis.
+
+Each scheduled run writes new messages and waits for approval. The owner and editors who can send get a notification.
+
+- A run that waits expires at the next scheduled run or after 48 hours, whichever comes first.
+- If the data is over 6 hours old when you approve, it is refreshed before sending.
+- Three expired runs in a row pause the broadcast.
+- A scheduled run with no one to send to is not sent, and the owner is told why.
+
+### Send scheduled runs without review
+
+When an admin turns on **Scheduled broadcasts send without review**, an approved broadcast can send its scheduled runs on its own, but only when the run looks like the last one sent:
+
+- the number of recipients changed by 10% or less;
+- no column is missing;
+- the share of people not reached went up by 10 points or less;
+- no shared table is empty;
+- every detail table matched someone;
+- every message was written.
+
+Otherwise the run waits for review and the notification says what changed. The same differences show as warnings when you review a run by hand.
+
+![Warnings that a run differs from the last send](/images/broadcasts/warnings.png)
+
+Any change to the message, audience, data or channels needs a new approval. Changing only the schedule doesn't.
+
+## What recipients see
+
+People in your organization get an in-app notification, plus email or a Slack direct message if the broadcast uses them. Slack messages go only to verified Slack users.
+
+![A broadcast message in a recipient's notifications](/images/broadcasts/notifications.png)
+
+Opening the notification starts a new report with the message attached. The recipient can ask follow-up questions, and the agent answers with what was sent as context, using only the recipient's own data access.
+
+Emails to people outside the organization include an unsubscribe link.
+
+## Manage broadcasts
+
+**Automations → Broadcasts** lists the broadcasts you can see, with their channels, last run and status. Open one to go to its report.
+
+![Broadcasts on the Automations page](/images/broadcasts/automations.png)
+
+In **Edit setup → Sharing**, add collaborators who can edit or view. Editors can change the broadcast and send themselves tests; approving a real send also needs `send_broadcasts`. You can make an editor the owner. The broadcast then needs approving again, because its data runs with the owner's access.
+
+## Organization settings
+
+Admins set these in **Settings → AI Settings**, under **Broadcasts**.
+
+| Setting | Default |
+| --- | --- |
+| Recipients per broadcast | 200 |
+| Broadcast messages per day | 2,000 |
+| Second approver above | 100 (0 turns it off) |
+| Broadcast by email / Broadcast by Slack | On |
+| External recipients | Off, with a list of allowed domains |
+| Scheduled broadcasts send without review | Off |
+| AI-written broadcast messages | On |
+| Broadcast model | Empty: the organization's small default model |
+| Broadcast monthly budget (USD) | 0 (no limit) |
+| Attachment size per recipient (MB) | 10 |
+| Send window (UTC) | Empty: any time |
+| Keep broadcast deliveries (days) | 180 |
+| Recipients must have access to the data | On |
+
+## Related
+
+- [Reports](/using-bow/reports)
+- [Scheduled tasks](/guides/scheduled-tasks)
+- [Roles and permissions](/users/roles-and-permissions)
+- [AI Settings](/using-bow/settings)
