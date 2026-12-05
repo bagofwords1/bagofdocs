@@ -89,7 +89,7 @@ A question that needs many queries can take a minute or more. To avoid holding t
   Decide when to stop polling by `status`, not by the number of blocks. While the agent is working, the block list can briefly shrink and grow again as the conversation is saved.
 </Tip>
 
-The completion has the same shape as the entries of `GET /api/reports/{id}/completions`. An id that isn't a completion on this report, or one you can't see, returns `404` with `error_code: "completion.not_found"`.
+The completion has the same shape as the entries of `GET /api/reports/{id}/completions`. Access is the same as reading the conversation. An id that isn't a completion on this report returns `404` with `error_code: "completion.not_found"`.
 
 Leave out `"stream": true` when you use `?background=true`: a streaming request streams the answer and ignores the background flag.
 
