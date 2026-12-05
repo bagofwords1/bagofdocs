@@ -47,6 +47,52 @@ Authorization: Bearer bow_...
 
 Send more questions to the same report to continue the conversation. To stream the answer as it is written, add `"stream": true` and see [Embed BOW Chat](/guides/embed#stream-a-completion) for the event format.
 
+## Run in the background and poll
+
+A question that needs many queries can take a minute or more. To avoid holding the request open, start the run in the background and check on it until it finishes.
+
+<Steps>
+  <Step title="Start the run">
+    Add `?background=true`:
+
+    ```bash
+    curl -X POST "$BOW_URL/api/reports/$REPORT_ID/completions?background=true" \
+      -H "Authorization: Bearer $BOW_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"prompt": {"content": "Revenue by country, then the top 10 customers in each of the top 3 countries"}}'
+    ```
+
+    The call returns right away. `completions` holds two entries: your question (`role: "user"`) and the answer being written (`role: "system"`, `status: "in_progress"`). Keep the `id` of the `system` entry.
+  </Step>
+  <Step title="Poll the answer">
+    ```bash
+    curl "$BOW_URL/api/reports/$REPORT_ID/completions/$COMPLETION_ID" \
+      -H "Authorization: Bearer $BOW_API_KEY"
+    ```
+
+    This returns that one completion. Repeat every few seconds while `status` is `in_progress`.
+  </Step>
+  <Step title="Read the result">
+    When `status` changes, the run is over and every step is saved. The answer and each step the agent took are in `completion_blocks`.
+  </Step>
+</Steps>
+
+| `status` | Meaning |
+| --- | --- |
+| `queued` | Waiting for an earlier question on the same report to finish. |
+| `in_progress` | The agent is working. Keep polling. |
+| `success` | Finished. The answer is in `completion_blocks`. |
+| `error` | The run failed. `completion.content` says why. |
+| `stopped` | The run was stopped, for example with `POST /api/completions/{id}/sigkill`. |
+
+<Tip>
+  Decide when to stop polling by `status`, not by the number of blocks. While the agent is working, the block list can briefly shrink and grow again as the conversation is saved.
+</Tip>
+
+The completion has the same shape as the entries of `GET /api/reports/{id}/completions`. Access is the same as reading the conversation. An id that isn't a completion on this report returns `404` with `error_code: "completion.not_found"`.
+
+Leave out `"stream": true` when you use `?background=true`: a streaming request streams the answer and ignores the background flag.
+
 ## Scope the conversation to a folder
 
 Instead of naming agents one by one, you can point the conversation at one or more **folders**. The conversation can then use every agent in those folders, including subfolders, that the caller has access to, along with the folders' instructions and files. BOW picks the right agent for each question.
