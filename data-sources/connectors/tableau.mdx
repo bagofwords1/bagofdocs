@@ -14,7 +14,7 @@ BOW connects to **Tableau Server** or **Tableau Cloud**, discovers the published
 
 BOW signs in to the site, with a [connected app](#connected-app-direct-trust) or a [Personal Access Token](#personal-access-token), and receives a session token, then:
 
-1. Lists the **published data sources** on the site (paginated REST call), optionally narrowed to one project.
+1. Lists the **published data sources** on the site (paginated REST call), optionally [limited to some projects](#limit-the-connection-to-projects).
 2. For each data source, reads its fields from **VizQL `read-metadata`** and enriches them from the **Metadata API** (`/api/metadata/graphql`) — descriptions, field roles, and calculated-field formulas.
 3. Runs queries through **VizQL `query-datasource`**.
 
@@ -121,13 +121,45 @@ Go to **Settings → Data Sources → Add data source → Tableau**. See [Connec
 | `verify_ssl` | No | `true` | Verify the TLS certificate. Disable only for self-signed test servers. |
 | `ca_certificate` | No | — | PEM certificate of the internal CA that signed the server's certificate. Paste it here instead of turning off `verify_ssl`. |
 | `timeout_sec` | No | `30` | HTTP timeout for sign-in, metadata, and query calls. Raise it for slow on-prem servers or heavy data sources. |
-| `default_project_id` | No | — | Restrict discovery to a single project ID. Leave blank to discover every published data source on the site. |
+| `projects` | No | — | Project names, paths such as `Finance/Sales`, or project IDs, comma-separated. Leave blank to discover every published data source the signed-in user can see. See [Limit the connection to projects](#limit-the-connection-to-projects). |
+| `include_sub_projects` | No | `true` | Also include the projects nested under each listed project. |
+| `default_project_id` | No | — | Older single-project limit, by project ID, without sub-projects. Still honored; use `projects` for new connections. |
 | `api_version` | No | `3.21` | Tableau REST API version. Change only for older on-prem Tableau Server that does not accept the default. |
 
 **Test Connection** signs in, lists the published data sources, and reads the fields of the first one through VizQL Data Service. It reports the server's version.
 
 - It **fails** when VizQL Data Service is missing or switched off, because nothing could be queried through the connection.
+- It **fails** when an entry in `projects` matches no project the signed-in user can see.
 - It passes with a warning when the signed-in user sees no data sources, or when the first data source refuses API access.
+
+## Limit the connection to projects
+
+By default a connection reaches every published data source the signed-in Tableau user can see. Fill in `projects` to keep it to some projects, the way a Power BI connection is kept to some workspaces.
+
+Each entry is one of:
+
+| Entry | Matches |
+| :-- | :-- |
+| `Finance` | The top-level project named Finance |
+| `Finance/Payroll` | The project Payroll inside Finance |
+| `Payroll` | Every nested project named Payroll, when no top-level project has that name |
+| A project ID | That project |
+
+Names are compared without case. Tableau lets two projects share a name under different parents, so use the path form when a name is not unique. Separate entries with commas; a project whose name contains a comma or a slash has to be given by its ID.
+
+Sub-projects are included. Turn off `include_sub_projects` to take only the projects you listed.
+
+The limit is a boundary, not only a filter on the catalog:
+
+- Discovery lists only data sources in the allowed projects.
+- A query for a data source outside them is refused before it reaches Tableau, even if the agent is given its ID.
+- It applies to every member of a per-user connection, on top of their own Tableau permissions.
+
+If a listed project is later renamed or hidden from the signed-in user, re-indexing stops with an error that names it, and the catalog is left as it was. Fix the entry and re-index.
+
+<Note>
+  Narrowing `projects` on an existing connection removes the data sources that fall outside it from the catalog on the next re-index.
+</Note>
 
 ## Authentication modes
 
@@ -184,7 +216,15 @@ Per-user credentials on a connector like this require Enterprise — see [Authen
   </Accordion>
 
   <Accordion title="Discovery only shows part of the site">
-    If `default_project_id` is set, only that project is discovered — clear it to see the whole site. Otherwise the signed-in Tableau user simply cannot see the rest of the content.
+    If `projects` or `default_project_id` is set, only those projects are discovered — clear them to see the whole site. Otherwise the signed-in Tableau user simply cannot see the rest of the content.
+  </Accordion>
+
+  <Accordion title="No project on this site matches an entry">
+    An entry in `projects` is not a project the signed-in Tableau user can see. Check the spelling, use the path form (`Finance/Payroll`) for a nested project, and confirm the user has permission on it.
+  </Accordion>
+
+  <Accordion title="A query is refused as outside the connection's projects">
+    The data source exists but is in a project the connection is not limited to. Add its project to `projects`, or query a data source listed in the catalog.
   </Accordion>
 
   <Accordion title="Queries time out on large data sources">
