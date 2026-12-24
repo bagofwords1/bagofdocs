@@ -38,7 +38,8 @@
           "using-bow/parameterized-queries",
           "using-bow/mcp",
           "using-bow/excel",
-          "using-bow/settings"
+          "using-bow/settings",
+          "using-bow/harnesses"
         ]
       },
       {

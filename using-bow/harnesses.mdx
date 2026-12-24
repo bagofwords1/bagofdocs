@@ -1,0 +1,92 @@
+---
+title: "Harnesses"
+description: "Run different conversations or agents with different AI settings"
+icon: "sliders-vertical"
+---
+
+A **harness** is a named set of AI settings. Conversations run with your organization's [AI Settings](/using-bow/settings) unless a harness changes them.
+
+Use one when a single set of values doesn't suit everyone: a fast harness for quick questions, one with more steps for deep analysis, or a stricter one for an agent with sensitive data.
+
+A harness stores only the settings it changes. Everything else follows the organization's value, including later updates to it.
+
+<Frame>
+  <img
+    src="/images/harnesses/list.png"
+    alt="The Harnesses page, with the organization default first and three harnesses below it"
+  />
+</Frame>
+
+## Create a harness
+
+You need the **Create harnesses** permission. Admins have it.
+
+1. Open **Admin → Harnesses** and select **New harness**.
+2. Enter a name and, optionally, a description.
+3. Under **Where it applies**, choose one:
+   - **All conversations**: people pick it in the prompt box. Turn on **Anyone can pick it** to offer it to everyone, or [share it](#share-a-harness) with specific people after you save. Offering it to everyone needs **Manage harnesses**.
+   - **Specific agents**: conversations with these agents run with it automatically. You can attach only agents you manage.
+4. Under **Settings**, open a group and select **Change** next to each setting that should differ.
+5. Select **Create harness**.
+
+| Group | What it covers |
+| --- | --- |
+| **Decisions** | Fast choices made before the agent's first step |
+| **Context** | How much schema, instructions and tools the model is given |
+| **Agent loop** | Steps, retries, parallel calls and query timeout |
+| **Sub-agents** | Whether and how the agent delegates work |
+| **Behaviour** | Follow-ups, quality judging and background runs |
+| **Safety** | Web access, sandbox isolation and row limits |
+| **Rate limits** | Prompts each person may send. 0 means no limit |
+
+## Pick a harness
+
+In the prompt box, select the sliders icon, point to **Harness**, and choose one. The choice stays with the conversation. To undo it, choose the entry marked **Default**.
+
+<Frame>
+  <img
+    src="/images/harnesses/picker.png"
+    alt="The harness list opened from the prompt box"
+  />
+</Frame>
+
+To choose one through the API, send `harness_id`. See [Completions API](/guides/completions-api#harness).
+
+## Which harness runs
+
+BOW uses the first one that applies:
+
+1. The harness set on the message, through the API
+2. The harness picked for the conversation
+3. The harness attached to the conversation's agents. If several match, the one covering the most of them runs
+4. The organization's default
+
+A harness you can no longer use, or that was deleted, is skipped.
+
+<Note>
+  Safety and rate limit settings from a harness attached to one of the conversation's agents still apply when a different harness runs. BOW uses the strictest value.
+</Note>
+
+## Share a harness
+
+Save the harness, then open it and go to **Access**. Add people, groups or roles as:
+
+- **Can use**: pick it in the prompt box
+- **Can manage**: also edit, share and delete it
+
+Anyone who can use an attached agent can run with that agent's harness. They don't need separate access.
+
+## Lock settings
+
+**Organization default**, at the top of the list, holds your organization's AI settings. Admins can select the lock next to a setting so that no harness can change it. Harnesses that already changed it go back to the organization's value.
+
+Safety and rate limit settings can be made stricter by anyone who can edit the harness. Only organization admins can make them less strict than the organization's value.
+
+## Permissions
+
+| Permission | Allows |
+| --- | --- |
+| **Create harnesses** | Create harnesses and manage the ones they created |
+| **Manage harnesses** | Edit, share and delete any harness, and offer one to everyone |
+
+Editing the organization default and its locks requires **Manage settings**. See [Roles & permissions](/users/roles-and-permissions).

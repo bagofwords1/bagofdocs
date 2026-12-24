@@ -145,6 +145,7 @@ Set these when you create the report, or change them later with `PUT /api/report
   "data_sources": ["<agent-id>"],
   "model_id": "<model-id>",
   "reasoning_effort": "low",
+  "harness_id": "<harness-id>",
   "follow_ups": false,
   "suggest_instructions": false,
   "tools": { "web_fetch": false, "send_email": false }
@@ -157,11 +158,19 @@ Set these when you create the report, or change them later with `PUT /api/report
 | `agent_folder_ids` | The folders the conversation can use. See [Scope the conversation to a folder](#scope-the-conversation-to-a-folder). |
 | `model_id` | The model to use. Take the `id` from `GET /api/llm/models`. Omit it to use the default. |
 | `reasoning_effort` | How much the model thinks before it answers. See [Reasoning effort](#reasoning-effort). |
+| `harness_id` | The [harness](/using-bow/harnesses) to run with. See [Harness](#harness). |
 | `follow_ups` | `false` stops suggested next questions. |
 | `suggest_instructions` | `false` stops suggested instructions after a turn. |
 | `tools` | Switch tools off. See [Tools](#tools). |
 
-On `PUT`, a field you leave out stays as it is, and `null` hands it back to the organization's default. `tools` merges by name, so `{"tools": {"web_fetch": null}}` clears only that one.
+On `PUT`, a field you leave out stays as it is. To go back to the default:
+
+| Field | Send |
+| --- | --- |
+| `model_id`, `reasoning_effort`, `harness_id` | `""`. Sending `null` changes nothing. |
+| `follow_ups`, `suggest_instructions`, `tools` | `null` |
+
+`tools` merges by name, so `{"tools": {"web_fetch": null}}` clears only that one.
 
 <Note>
   These settings can only switch features off. If your organization has turned a feature off, `true` does not turn it back on.
@@ -181,6 +190,26 @@ On `PUT`, a field you leave out stays as it is, and `null` hands it back to the 
 | `max` | The strongest level the model has. |
 
 Models support different levels. BOW uses the nearest level the model supports, so any value above is safe to send. Any other value returns `422`.
+
+### Harness
+
+A [harness](/using-bow/harnesses) is a named set of AI settings, such as step limits and web access. List the ones the caller can use:
+
+```bash
+curl "$BOW_URL/api/harnesses/available?data_source_ids=<agent-id>" \
+  -H "Authorization: Bearer $BOW_API_KEY"
+```
+
+Take the `id` from `items`. `automatic` is the harness that runs when you don't pick one, or `null` if there is none to show. Separate several agent IDs with commas.
+
+BOW uses the message's harness first, then the report's, then the one attached to the agents, then the organization's default.
+
+| Where you send it | If the caller can't use it |
+| --- | --- |
+| Report | The request fails: `404` if it doesn't exist, `403` if it isn't available to the caller or for these agents. |
+| Message | It is skipped without an error, and the next harness in the order runs. |
+
+A service account needs access too. Offer the harness to everyone, or attach it to an agent the account can use.
 
 ### Tools
 
@@ -215,6 +244,7 @@ Set these on `prompt` to change a single turn:
     "content": "Why did revenue drop in March?",
     "model_id": "<model-id>",
     "reasoning_effort": "high",
+    "harness_id": "<harness-id>",
     "follow_ups": false
   }
 }
@@ -224,6 +254,7 @@ Set these on `prompt` to change a single turn:
 | --- | --- |
 | `model_id` | Overrides the report's model for this turn. |
 | `reasoning_effort` | Overrides the report's effort for this turn. Same values as above. |
+| `harness_id` | Overrides the report's [harness](#harness) for this turn. |
 | `follow_ups`, `suggest_instructions` | `false` skips them for this turn. |
 | `metadata` | Values your app attaches to the question. See [Dynamic Params](/data-sources/dynamic-params). |
 
