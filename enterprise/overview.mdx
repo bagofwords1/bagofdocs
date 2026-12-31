@@ -4,35 +4,29 @@ description: "Compare the self-hosted open-source platform with Enterprise gover
 icon: "building-2"
 ---
 
-BOW is self-hosted and open source. Enterprise adds controls for organizations that need deeper governance, identity, performance, and operational safeguards.
-
-The exact availability of a connector or feature is shown in the product and its documentation. Use this page as a planning guide, then confirm your license and deployment configuration before relying on an Enterprise capability.
+BOW is self-hosted and open source. Enterprise adds governance, identity, and scale controls, and needs a [license key](/enterprise/license).
 
 | Capability | Open source | Enterprise |
 | --- | --- | --- |
-| Self-hosted agentic analytics, agents, connections, instructions, and evals | Included | Included |
-| Bring your own LLM and OpenAI-compatible endpoints | Included | Included |
-| Core data connectors | Included | Included |
-| SSO with OIDC, SAML 2.0, Entra ID, and Google | Included | Included |
-| Service accounts and API keys | Included | Included |
-| Enterprise-gated connectors and per-user database access | — | Included where supported |
-| Automatic model routing, LLM fallback, and per-model access control | — | Included |
-| Custom Query acceleration | Included | Included |
-| Row- and column-level security on Custom Queries, and [live access rules](/data-sources/live-access-rules) on Microsoft Fabric, PostgreSQL, SQL Server, Oracle, and SQLite | — | Included |
-| PII protection | — | Included |
-| Encryption at rest for query results and tool outputs | — | Included |
-| SCIM provisioning and LDAP / Active Directory directory sync | — | Included |
-| Custom roles, groups, and domain-based signup | — | Included |
-| [Audit logs](/observe-and-govern/audit-logs), JSON/CSV export, and log streams to your SIEM or storage | — | Included |
-| Usage quotas and monthly spend limits | — | Included |
-| Per-connection request rate limits | — | Included |
-| Scheduled schema reindex | — | Included |
-| Cost dashboard | — | Included |
-| File retention | Included | Included |
-| Report retention, dashboard retention, and a configurable retention period for query results | — | Included |
-| Model training and fine-tuning (preview, off by default) | — | Included |
-| Air-gapped and enterprise deployment options | — | Available |
-
-A **Team** license includes the audit log view and export. Audit log streams need an Enterprise license.
-
-See [License](/enterprise/license) for activation, [Quotas and usage limits](/observe-and-govern/quotas-and-usage-limits) for spend and consumption controls, and [Connect any data](/data-sources/overview) for connector-level availability.
+| Agents, connections, instructions, and evals | ✓ | ✓ |
+| Bring your own LLM | ✓ | ✓ |
+| [Core data connectors](/data-sources/overview) | ✓ | ✓ |
+| SSO (OIDC, SAML 2.0, Entra ID, Google) | ✓ | ✓ |
+| Service accounts and API keys | ✓ | ✓ |
+| Custom Query acceleration | ✓ | ✓ |
+| File retention | ✓ | ✓ |
+| [Enterprise connectors](/data-sources/overview) | — | ✓ |
+| [Per-user database sign-in](/data-sources/authentication) | — | ✓ |
+| [Row- and column-level security](/data-sources/live-access-rules) | — | ✓ |
+| Custom roles, groups, and domain signup | — | ✓ |
+| SCIM and LDAP / Active Directory sync | — | ✓ |
+| [Audit logs](/observe-and-govern/audit-logs), export, and log streams | — | ✓ |
+| [PII protection](/observe-and-govern/pii-protection) | — | ✓ |
+| Encryption at rest for query results and tool outputs | — | ✓ |
+| Report, dashboard, and query result retention settings | — | ✓ |
+| Model routing, LLM fallback, and per-model access | — | ✓ |
+| Model training (preview) | — | ✓ |
+| [Usage quotas and spend limits](/observe-and-govern/quotas-and-usage-limits) | — | ✓ |
+| Cost dashboard | — | ✓ |
+| Connection rate limits and scheduled reindex | — | ✓ |
+| Air-gapped and enterprise deployment options | — | ✓ |
