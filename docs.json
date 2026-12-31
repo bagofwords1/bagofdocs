@@ -31,6 +31,7 @@
           "using-bow/reports",
           "using-bow/dashboards",
           "using-bow/broadcasts",
+          "using-bow/watches",
           "using-bow/artifact-apps",
           "using-bow/chat-apps",
           "using-bow/chat-components-reference",
