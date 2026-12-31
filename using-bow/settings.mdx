@@ -48,6 +48,10 @@ The section holds the posture, the limits and the model:
 - **Allow sub-agent model override** (Default: on): Let the agent pick a different model for one sub-agent when the user asked for it or an instruction names one. The pick is validated against the models the asking user may use.
 - **Sub-agents may create queries** (Default: off): Let sub-agents create tracked queries whose results the agent can chart and cite. Off, sub-agents are research-only: they describe, inspect, read and take notes.
 
+## Watches
+
+**Watches** is on by default. It lets people check a query on a schedule and be told, or have a prompt run, when its result meets a rule. The section also sets the shortest interval, how many watches each person can have on, how many people can use a shared watch, and how long history is kept. See [Watches](/using-bow/watches#organization-settings) for the defaults.
+
 ## Other AI settings
 
 * **Allow LLM to See Data**: Let the AI see your data's values (rows, samples, file contents) for better context and more accurate analysis. On by default. See [What the AI sees when it's off](#what-the-ai-sees-when-allow-llm-to-see-data-is-off).
