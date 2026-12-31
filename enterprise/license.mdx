@@ -8,7 +8,11 @@ BOW Enterprise Edition (EE) is activated with a license key. Without a key, the 
 
 ## Set the license key
 
-Provide the key via the `BOW_LICENSE_KEY` environment variable:
+Open **Settings → License**, paste the key, and click **Activate**. You don't need to restart.
+
+### With an environment variable
+
+You can also set the key with `BOW_LICENSE_KEY`. A key saved in the app overrides it.
 
 ```bash
 export BOW_LICENSE_KEY="bow_lic_..."
@@ -25,14 +29,22 @@ license:
 
 ## Verify activation
 
-After restarting, open **Settings → License** in the app. A valid key shows:
+Open **Settings → License** in the app. A valid key shows:
 
-* Tier (`team` or `enterprise`)
 * Organization name
 * License ID
 * Expiration date
 
-If the key is invalid or expired, the app falls back to Community Edition.
+If the active key is invalid or expires, the app falls back to Community Edition.
+
+## Seats
+
+A license can limit the number of members in each organization:
+
+- **Builders** can create or manage agents, connections, or settings.
+- **Regular users** can use the workspace and query agents.
+
+Pending invitations count as seats. Service accounts don't. See your usage in **Settings → License**.
 
 ## Getting a license
 
