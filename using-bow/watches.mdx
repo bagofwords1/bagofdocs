@@ -1,0 +1,163 @@
+---
+title: "Get told when your data meets a rule"
+sidebarTitle: "Watches"
+description: "Check a query on a schedule and get a notification, or have a prompt run, when its result meets a rule. Share a watch so others can turn it on."
+icon: "eye"
+keywords:
+  - "watch"
+  - "alert"
+  - "monitor"
+  - "threshold"
+  - "notification"
+  - "trigger"
+  - "anomaly"
+---
+
+A watch checks a query on a schedule and tells you when its result meets a rule, for example when daily sales fall below 8,000 or a host runs out of disk space. It can also start a prompt, so the first look into the problem is ready when you open it. The checks themselves don't use an AI model.
+
+![The Watches tab on the Automations page, with one normal and two tripped watches](/images/watches/list.png)
+
+## Watch or scheduled task?
+
+| Use a watch when | Use a [scheduled task](/guides/scheduled-tasks) when |
+| --- | --- |
+| You only want to hear about it when something happens | You want an answer every time, such as a weekly digest |
+| The question is a rule on a number, text, date or yes/no column | The question needs analysis or judgment |
+
+## Before you start
+
+- **Watches are on.** An admin can turn them off in **Settings → AI Settings → Watches**. They are on by default.
+- **You can use the agent whose data the query reads.** Every check runs with your own access.
+
+## Create a watch
+
+There are three ways to start.
+
+### Ask in chat
+
+Describe what you want to hear about:
+
+> _Every hour, tell me when Support has more than 3 open high priority tickets_
+
+The agent writes the query and shows a card with the rule, the latest value and the schedule. Nothing is watched until you click **Start watching**. Click **Edit** to change it first, or **Discard** to drop it.
+
+![A proposed watch in the chat, ready to start](/images/watches/card.png)
+
+### From a result or a citation
+
+Click **Create watch** next to **Save Query** on a result. You can also hover over a citation in an answer and click **Create watch** in its preview. The button reads **Watching** once you have a watch on that result.
+
+### From a saved query
+
+Open **Automations → Watches**, click **New watch** and choose a saved query.
+
+![The New watch form with two conditions and an hourly check](/images/watches/form.png)
+
+## Set the rule
+
+Under **Tell me when**, pick a column, a condition and a value. The conditions depend on the column:
+
+| Column | Conditions |
+| --- | --- |
+| Number | is below, is above, is, is not |
+| Text | is, is not, contains, does not contain |
+| Date | is older than (hours or days), is before, is after |
+| Yes/no | is true, is false |
+
+Click **Add condition** to add more, up to 10, and choose whether **all** or **any** of them must match. To be told whenever the query returns something, turn on **the query returns any rows** instead.
+
+The form shows the latest value and says so if the rule already matches. An empty value never matches.
+
+**More options** has the finer settings:
+
+- **Check** decides which rows count: the latest row, any row, or the total or average of all rows. It starts on the latest row when the result has a date column, and on any row otherwise.
+- **Trip after** waits for several matching checks in a row, which avoids alerts on short spikes.
+- **Tell me when it's back to normal** is on by default.
+- **Remind me every** sends a reminder while the watch stays tripped.
+
+## Set the schedule
+
+- **Daily** checks at a time you choose: every day, on weekdays or on set days. Times use the organization's timezone.
+- **Interval** checks every few minutes or hours. The shortest interval is 5 minutes unless an admin changed it. The first check runs right away.
+
+## Choose what happens when it trips
+
+A watch **trips** when its rule is met. It trips once and stays tripped until a check no longer matches, so you aren't told again at every check.
+
+- **Notify me** puts the values under **Notifications**. You also get a direct message in Slack or Teams if your account there is verified, or an email if not.
+- **Run a prompt** starts a new session as you, with the matching rows. The prompt runs once per trip. Turn off **Run the prompt automatically** to get a notification with a **Run the prompt** button instead, and decide each time.
+
+![Notifications from a watch that tripped, ran its prompt and went back to normal](/images/watches/inbox.png)
+
+<Note>
+  The prompt gets up to five matching rows. If **Allow LLM to See Data** is off, it gets the rule but not the values.
+</Note>
+
+## Read a watch
+
+Open a watch to see its recent checks against the limit, every trip with a link to its session, its setup and its check history. **Check now** checks right away.
+
+![A tripped watch with its recent checks and trips](/images/watches/details.png)
+
+| Status | Meaning |
+| --- | --- |
+| **Not checked yet** | The first check hasn't run |
+| **Normal** | The rule isn't met |
+| **Tripped** | The rule is met |
+| **No data** | The query returned nothing to compare |
+| **Can't check** | The last check failed. The watch says why and keeps trying |
+| **Paused** | It isn't checking |
+
+After three checks in a row without an answer, you get one notification about it.
+
+## Change, pause or delete a watch
+
+Use the switch in the list, or **Pause** and **Resume** on the watch, to stop and restart it. Click **Edit** to change it, or **Edit in chat** to describe the change. Changing the rule starts the watch over.
+
+## Share a watch
+
+Admins can share their watches. Open the watch, click **Share** and choose **People and groups** or **Organization**.
+
+![Sharing a watch with a person and a group](/images/watches/share.png)
+
+A shared watch starts off for everyone else. They see it in a bar at the top of the app, under **Notifications** and in their **Watches** tab, and click **Turn on for me**. From then on:
+
+- **It checks with their own access.** Two people can get different values, and each is told only about their own.
+- **They can't turn it on without access to its data.**
+- **Prompts don't run for them automatically.** They get a **Run the prompt** button and can turn on automatic runs for themselves. Each run is a session of their own.
+- **On a daily watch, they can pick their own time** under **Checks at**.
+
+Only the owner can change a shared watch. Changes reach everyone who turned it on, marked **Updated**. To make your own version, click **Duplicate as mine**. The copy is paused until you resume it.
+
+<Warning>
+  When the owner stops sharing or deletes a shared watch, it turns off for everyone else and their history is deleted.
+</Warning>
+
+## Organization settings
+
+Admins set these in **Settings → AI Settings**, under **Watches**.
+
+| Setting | Default |
+| --- | --- |
+| Watches | On |
+| Shortest interval (minutes) | 5 |
+| Active watches per person | 20 |
+| Shortest interval when shared (minutes) | 60 |
+| People per shared watch | 50 |
+| Keep watch history (days) | 90 |
+
+Admins can also open **Everyone's** on the **Watches** tab to see and pause other people's watches. Their values stay private.
+
+## Troubleshooting
+
+- **"This query uses fixed dates, so its result may stop changing."** The query always reads the same days. Click **Fix in chat** to have the agent use dates relative to today.
+- **The result can't be watched.** Queries that read uploaded files, or that are built on another result in the conversation, can't be watched. For the second case, ask in chat for one query that returns the same thing.
+- **A shared watch won't save with a short interval.** Shared watches have a longer minimum, 60 minutes by default. Make the interval longer, then share.
+- **It didn't tell you again.** It is still tripped from before. Turn on **Remind me every** to hear about it while it lasts.
+
+## Related
+
+- [Scheduled tasks](/guides/scheduled-tasks)
+- [Broadcasts](/using-bow/broadcasts)
+- [Reports](/using-bow/reports)
+- [AI Settings](/using-bow/settings)
