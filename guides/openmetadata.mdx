@@ -1,0 +1,180 @@
+---
+title: "Connect to OpenMetadata"
+sidebarTitle: "OpenMetadata"
+description: "Show BOW dashboards and the tables they read in OpenMetadata lineage"
+icon: "waypoints"
+keywords:
+  - "openmetadata"
+  - "lineage"
+  - "data catalog"
+  - "dashboards"
+---
+
+OpenMetadata pulls your published BOW dashboards with a small custom connector. Each dashboard appears in OpenMetadata, linked to the tables it reads and the SQL behind it.
+
+## Before you start
+
+- The databases behind your dashboards are already ingested in OpenMetadata. The connector links to existing tables; it doesn't create them.
+- You are an admin in BOW.
+- You have a bot token from OpenMetadata: **Settings → Bots → ingestion-bot**.
+
+## Set it up
+
+<Steps>
+  <Step title="Create a BOW API key">
+    In **Settings → Members → Service Accounts**, create a service account with the **Admin** role, then create a key for it.
+
+    <Warning>
+      This key has full admin access to your organization. Set an expiry date and keep it in a secret store.
+    </Warning>
+  </Step>
+  <Step title="Install the ingestion package">
+    Use the version that matches your OpenMetadata server:
+
+    ```bash
+    pip install "openmetadata-ingestion==<server-version>"
+    ```
+  </Step>
+  <Step title="Save the connector">
+    Save this as `bow_connector.py`. It was tested with `openmetadata-ingestion` 2.1.2.
+
+    ```python bow_connector.py expandable
+    import json
+    import os
+
+    import requests
+
+    from metadata.generated.schema.api.data.createDashboard import CreateDashboardRequest
+    from metadata.generated.schema.api.lineage.addLineage import AddLineageRequest
+    from metadata.generated.schema.entity.data.table import Table
+    from metadata.generated.schema.entity.services.dashboardService import DashboardService
+    from metadata.generated.schema.metadataIngestion.workflow import Source as WorkflowSource
+    from metadata.generated.schema.type.entityLineage import EntitiesEdge, LineageDetails, Source as LineageSource
+    from metadata.generated.schema.type.entityReference import EntityReference
+    from metadata.ingestion.api.models import Either
+    from metadata.ingestion.api.steps import Source
+
+
+    class BowSource(Source):
+        def __init__(self, config, metadata):
+            super().__init__()
+            self.config = config
+            self.metadata = metadata
+            self.service = config.serviceName
+            self.service_connection = config.serviceConnection.root.config
+            options = self.service_connection.connectionOptions.root
+            self.url = options["bowUrl"].rstrip("/")
+            self.databases = json.loads(options["databases"])
+            self.session = requests.Session()
+            self.session.headers["X-API-Key"] = os.environ["BOW_API_KEY"]
+
+        @classmethod
+        def create(cls, config_dict, metadata, pipeline_name=None):
+            return cls(WorkflowSource.model_validate(config_dict), metadata)
+
+        def get(self, path):
+            response = self.session.get(f"{self.url}/api/console/{path}", timeout=60)
+            response.raise_for_status()
+            return response.json()
+
+        def prepare(self):
+            self.metadata.get_service_or_create(DashboardService, self.config)
+
+        def test_connection(self):
+            self.get("dashboards?limit=1")
+
+        def close(self):
+            self.session.close()
+
+        def _iter(self, *_, **__):
+            for item in self.get("dashboards")["items"]:
+                dashboard = self.metadata.create_or_update(CreateDashboardRequest(
+                    name=item["id"],
+                    displayName=item["title"] or "Untitled",
+                    sourceUrl=f"{self.url}/d/{item['id']}",
+                    service=self.service,
+                ))
+                yield from self.lineage(item["id"], dashboard)
+
+        def lineage(self, dashboard_id, dashboard):
+            statements = {}  # table name in OpenMetadata -> the SQL that reads it
+            for query in self.get(f"dashboards/{dashboard_id}/sources")["queries"]:
+                for source in query["sources"]:
+                    database = self.databases.get(source["connection_name"])
+                    if source["kind"] == "table" and database:
+                        sql = statements.setdefault(f"{database}.{source['name']}", [])
+                        sql += [s for s in query["statements"] if s not in sql]
+            for name, sql in statements.items():
+                table = self.metadata.get_by_name(Table, name)
+                if not table:
+                    self.status.warning(name, "Table not found in OpenMetadata")
+                    continue
+                yield Either(right=AddLineageRequest(edge=EntitiesEdge(
+                    fromEntity=EntityReference(id=table.id, type="table"),
+                    toEntity=EntityReference(id=dashboard.id, type="dashboard"),
+                    lineageDetails=LineageDetails(
+                        source=LineageSource.DashboardLineage,
+                        sqlQuery=";\n\n".join(sql) or None,
+                    ),
+                )))
+    ```
+  </Step>
+  <Step title="Write the config">
+    Save this as `bow.yaml` next to the connector:
+
+    ```yaml bow.yaml
+    source:
+      type: CustomDashboard
+      serviceName: bow
+      serviceConnection:
+        config:
+          type: CustomDashboard
+          sourcePythonClass: bow_connector.BowSource
+          connectionOptions:
+            bowUrl: https://bow.example.com
+            databases: '{"Production": "postgres_prod.analytics"}'
+      sourceConfig:
+        config:
+          type: DashboardMetadata
+    sink:
+      type: metadata-rest
+      config: {}
+    workflowConfig:
+      openMetadataServerConfig:
+        hostPort: https://openmetadata.example.com/api
+        authProvider: openmetadata
+        securityConfig:
+          jwtToken: <bot-token>
+    ```
+
+    `databases` matches each BOW connection name to its place in OpenMetadata. The value plus the table name in BOW must equal the table's fully qualified name in OpenMetadata:
+
+    | Table in BOW | Value | Name in OpenMetadata |
+    | --- | --- | --- |
+    | `public.orders` | `postgres_prod.analytics` | `postgres_prod.analytics.public.orders` |
+    | `orders` | `postgres_prod.analytics.public` | `postgres_prod.analytics.public.orders` |
+  </Step>
+  <Step title="Run it">
+    ```bash
+    export BOW_API_KEY=bow_...
+    PYTHONPATH=. metadata ingest -c bow.yaml
+    ```
+
+    Open a dashboard under the `bow` service in OpenMetadata and go to its **Lineage** tab. Run the command on a schedule, such as daily, to keep it up to date.
+  </Step>
+</Steps>
+
+## Good to know
+
+- Only published dashboards are included.
+- Uploaded files and connections missing from `databases` are skipped.
+- OpenMetadata stores the SQL of each query, including any values written in it.
+- The connector adds and updates. Dashboards you delete in BOW, and tables a dashboard stops using, stay in OpenMetadata until you remove them there.
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| `Table not found in OpenMetadata` | Check the value in `databases`, and that the table is ingested. |
+| `403` from BOW | The service account needs the **Admin** role. |
+| A dashboard has no lineage | Compare its tables in **Monitoring → Dashboards** with the connections in `databases`. |
