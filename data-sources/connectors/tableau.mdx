@@ -12,9 +12,9 @@ BOW connects to **Tableau Server** or **Tableau Cloud**, discovers the published
 
 ## How it works
 
-BOW signs in to the site with a Personal Access Token and receives a session token, then:
+BOW signs in to the site, with a [connected app](#connected-app-direct-trust) or a [Personal Access Token](#personal-access-token), and receives a session token, then:
 
-1. Lists the **published data sources** on the site (paginated REST call), optionally narrowed to one project.
+1. Lists the **published data sources** on the site (paginated REST call), optionally [limited to some projects](#limit-the-connection-to-projects).
 2. For each data source, reads its fields from **VizQL `read-metadata`** and enriches them from the **Metadata API** (`/api/metadata/graphql`) — descriptions, field roles, and calculated-field formulas.
 3. Runs queries through **VizQL `query-datasource`**.
 
@@ -29,12 +29,66 @@ Re-indexing is incremental: data sources that are already in the catalog are reb
 ## Before you start
 
 - The site's server URL and its **site name** (the `contentUrl` that appears in the browser address bar after `/site/`). The Default site has no site name.
-- A **Personal Access Token** created by a user with access to the data sources you want to expose.
-- The **Metadata API** enabled on the server. Tableau Cloud has it on; on Tableau Server a server administrator must enable metadata services, otherwise field descriptions and formulas come back empty.
-- **VizQL Data Service** (Headless BI) available for the site — this is what executes queries.
+- A way to sign in: a **connected app** or a **Personal Access Token**. See [Choose how BOW signs in](#choose-how-bow-signs-in).
+- **VizQL Data Service** (Headless BI) available for the site. This is what executes queries. It needs Tableau Cloud, or **Tableau Server 2025.1 or later** with the service left enabled.
+- The **API Access** capability on each published data source, for the Tableau user BOW runs as.
+- The **Metadata API** enabled on the server. Tableau Cloud has it on. On Tableau Server it is off by default: a server administrator runs `tsm maintenance metadata-services enable`, otherwise field descriptions and formulas come back empty.
 - Network access from BOW to the Tableau server over HTTPS.
 
-## Step 1 — Create a Personal Access Token
+## Choose how BOW signs in
+
+| | Connected app (Direct Trust) | Personal Access Token |
+| :-- | :-- | :-- |
+| Belongs to | The Tableau site | One Tableau user |
+| Who Tableau sees | The user you name, or each BOW member's own Tableau user | The token's owner |
+| Expires | No. An admin rotates or revokes the secret | When unused (15 days by default on Tableau Server), and after a year |
+| Concurrent sessions | Any number | One. A new sign-in ends the previous session |
+| Per-user permissions and row-level security | Yes, an admin maps each member to a Tableau user | Only if each member creates and pastes their own token |
+| Needs | Tableau Server 2023.3 or later, or Tableau Cloud | Tokens enabled on the server |
+
+Use a connected app for an on-prem Tableau Server and for any shared production connection. Use a token for a quick trial.
+
+## Connected app (Direct Trust)
+
+BOW holds a secret issued by the connected app. For each sign-in it signs a token that is valid for five minutes and names one Tableau user, and Tableau opens the session as that user. The token is limited to reading content and querying through VizQL Data Service.
+
+<Steps>
+  <Step title="Create the connected app">
+    In Tableau, as a site administrator, open **Settings → Connected Apps → New Connected App → Direct Trust**. Name it, for example `Bag of Words`.
+
+    The access level and domain allowlist settings apply to embedded views. Leave the allowlist on **All domains**.
+  </Step>
+  <Step title="Generate a secret">
+    Open the app and select **Generate New Secret**. Copy the **client ID**, the **secret ID** and the **secret value**.
+  </Step>
+  <Step title="Enable the app">
+    A connected app only accepts sign-ins while it is enabled. Enable it from its actions menu if it is not already.
+  </Step>
+  <Step title="Pick the Tableau user BOW runs as">
+    Create or choose a service account on the site, and give it **Connect/View** on the projects BOW should reach and **API Access** on their published data sources. Its user name goes in **Run queries as**.
+  </Step>
+</Steps>
+
+<Warning>
+  The secret can sign in as any user of the site. Only a BOW admin can set it, it is stored encrypted, and it is never shown again or handed to members. Rotate it in Tableau by generating a second secret, updating the connection, then deleting the first.
+</Warning>
+
+### Run as each member's own Tableau user
+
+To have Tableau apply each person's own content permissions and row-level security:
+
+1. Give each member a member attribute holding their Tableau user name, for example `tableau_user`. Set it in **Settings → Access → Members** with the pencil icon (**Edit attributes**). Only admins can set member attributes; a member cannot change their own.
+2. On the connection, turn on **Require user authentication** and map **Run queries as** to that attribute.
+
+Each member's queries then reach Tableau as their mapped user. A member with no value for the attribute is blocked, admins included, and is never given the service account. Indexing and other background work have no signed-in user, so they use the user name saved in **Run queries as**.
+
+<Note>
+  The catalog is built by the service account, so a member may see a data source in BOW that Tableau will not let them query. Tableau refuses the query and BOW reports that they have no access.
+</Note>
+
+The user name must match Tableau exactly, including case. On Tableau Cloud it is the user's email address.
+
+## Personal Access Token
 
 In Tableau, open the user menu → **My Account Settings** → **Personal Access Tokens** → **Create Token**.
 
@@ -50,9 +104,11 @@ In Tableau, open the user menu → **My Account Settings** → **Personal Access
     </Warning>
   </Step>
   <Step title="Check the user's content permissions">
-    The token can only see what its owner can see. Give that account at least **Connect/View** on the projects whose published data sources you want the agent to reach.
+    The token can only see what its owner can see. Give that account at least **Connect/View** on the projects whose published data sources you want the agent to reach, and **API Access** on those data sources.
   </Step>
 </Steps>
+
+Tableau allows one session per token. BOW shares one session between its queries and signs in again when Tableau ends it. If the same token is also used by another tool, or BOW runs several server processes, each sign-in ends the others' session and queries pay for a new sign-in. A connected app has no such limit.
 
 ## Connect in BOW
 
@@ -63,21 +119,60 @@ Go to **Settings → Data Sources → Add data source → Tableau**. See [Connec
 | `server_url` | Yes | — | Base URL of the Tableau server, e.g. `https://10ax.online.tableau.com` or `https://tableau.example.com`. |
 | `site_name` | No | — | Site `contentUrl`. Leave blank for the Default site. |
 | `verify_ssl` | No | `true` | Verify the TLS certificate. Disable only for self-signed test servers. |
+| `ca_certificate` | No | — | PEM certificate of the internal CA that signed the server's certificate. Paste it here instead of turning off `verify_ssl`. |
 | `timeout_sec` | No | `30` | HTTP timeout for sign-in, metadata, and query calls. Raise it for slow on-prem servers or heavy data sources. |
-| `default_project_id` | No | — | Restrict discovery to a single project ID. Leave blank to discover every published data source on the site. |
+| `projects` | No | — | Project names, paths such as `Finance/Sales`, or project IDs, comma-separated. Leave blank to discover every published data source the signed-in user can see. See [Limit the connection to projects](#limit-the-connection-to-projects). |
+| `include_sub_projects` | No | `true` | Also include the projects nested under each listed project. |
+| `default_project_id` | No | — | Older single-project limit, by project ID, without sub-projects. Still honored; use `projects` for new connections. |
 | `api_version` | No | `3.21` | Tableau REST API version. Change only for older on-prem Tableau Server that does not accept the default. |
 
-**Test Connection** signs in, probes the VizQL health endpoint, and tries a query against the first data source it finds. A VizQL query endpoint that answers `404` does not fail the test — it is reported as a feature or permission gap while sign-in is confirmed working.
+**Test Connection** signs in, lists the published data sources, and reads the fields of the first one through VizQL Data Service. It reports the server's version.
+
+- It **fails** when VizQL Data Service is missing or switched off, because nothing could be queried through the connection.
+- It **fails** when an entry in `projects` matches no project the signed-in user can see.
+- It passes with a warning when the signed-in user sees no data sources, or when the first data source refuses API access.
+
+## Limit the connection to projects
+
+By default a connection reaches every published data source the signed-in Tableau user can see. Fill in `projects` to keep it to some projects, the way a Power BI connection is kept to some workspaces.
+
+Each entry is one of:
+
+| Entry | Matches |
+| :-- | :-- |
+| `Finance` | The top-level project named Finance |
+| `Finance/Payroll` | The project Payroll inside Finance |
+| `Payroll` | Every nested project named Payroll, when no top-level project has that name |
+| A project ID | That project |
+
+Names are compared without case. Tableau lets two projects share a name under different parents, so use the path form when a name is not unique. Separate entries with commas; a project whose name contains a comma has to be given by its ID.
+
+Sub-projects are included. Turn off `include_sub_projects` to take only the projects you listed.
+
+The limit is a boundary, not only a filter on the catalog:
+
+- Discovery lists only data sources in the allowed projects.
+- A query for a data source outside them is refused before it reaches Tableau, even if the agent is given its ID.
+- It applies to every member of a per-user connection, on top of their own Tableau permissions.
+
+If a listed project is later renamed or hidden from the signed-in user, re-indexing stops with an error that names it, and the catalog is left as it was. Fix the entry and re-index.
+
+<Note>
+  Narrowing `projects` on an existing connection removes the data sources that fall outside it from the catalog on the next re-index.
+</Note>
 
 ## Authentication modes
 
 | Mode | Scope | Fields |
 | :-- | :-- | :-- |
+| **Connected App (Direct Trust)** | `system` | `client_id`, `secret_id`, `secret_value`, `run_as_user`, `scopes` |
 | **Personal Access Token** | `system` and `user` | `pat_name`, `pat_token` |
 
-Supply both fields together — the token name alone cannot sign in.
+**Connected App.** `run_as_user` is the Tableau user queries run as. With **Require user authentication** it is mapped to a member attribute instead; see [Run as each member's own Tableau user](#run-as-each-members-own-tableau-user). Leave `scopes` blank for the default, `tableau:content:read tableau:viz_data_service:read`.
 
-Because the mode is available at both scopes, you can configure **one shared token** for the whole workspace (`system`), or have **each user supply their own token** (`user`) so Tableau applies that person's own content permissions and row-level security. Per-user credentials on a connector like this require Enterprise — see [Authentication](/data-sources/authentication).
+**Personal Access Token.** Supply both fields together. Because the mode is available at both scopes, you can configure **one shared token** for the whole workspace (`system`), or have **each user supply their own token** (`user`) so Tableau applies that person's own content permissions and row-level security.
+
+Per-user credentials on a connector like this require Enterprise — see [Authentication](/data-sources/authentication).
 
 ## Troubleshooting
 
@@ -86,16 +181,50 @@ Because the mode is available at both scopes, you can configure **one shared tok
     Check `site_name` first: it must be the site's `contentUrl`, not its display name, and must be blank for the Default site. Then confirm the token has not expired or been revoked. On older on-prem servers, lower `api_version` — a server that predates the requested REST API version rejects the sign-in call.
   </Accordion>
 
+  <Accordion title="Connected app sign-in is refused">
+    The message names the Tableau user and, where Tableau gives one, the cause:
+
+    - **The user does not exist on the site.** `run_as_user`, or the member's attribute, must match the Tableau user name exactly, including case.
+    - **The Client ID is not a connected app on this site**, or **the Secret ID is not a secret of this app.** Copy them again from **Settings → Connected Apps**, and check `site_name`.
+    - **The connected app is disabled.** Enable it in Tableau.
+    - **Tableau could not read the token.** The clocks of the two servers differ by more than a few minutes.
+    - **The server allows a shorter token lifetime.** A server administrator lowered the connected-app maximum expiration below five minutes.
+  </Accordion>
+
+  <Accordion title="A member is told their account is not set up">
+    The connection maps **Run queries as** to a member attribute and this member has no value for it. An admin sets it in **Settings → Access → Members**.
+  </Accordion>
+
+  <Accordion title="The test says VizQL Data Service is not available">
+    The server is older than Tableau Server 2025.1, or a server administrator switched the service off. BOW cannot query Tableau without it.
+  </Accordion>
+
+  <Accordion title="A query is refused but the data source is listed">
+    The Tableau user lacks the **API Access** capability on that data source. Grant it in the data source's permissions.
+  </Accordion>
+
+  <Accordion title="The server's certificate is not trusted">
+    The server uses a certificate from an internal CA. Paste that CA's PEM certificate into `ca_certificate`, or add it to the BOW deployment's trust store.
+  </Accordion>
+
   <Accordion title="A data source has no fields">
-    Neither VizQL `read-metadata` nor the Metadata API returned anything for it. Confirm the Metadata API is enabled on the server and that VizQL Data Service is available for the site, and that the token's owner has permission on that data source.
+    Neither VizQL `read-metadata` nor the Metadata API returned anything for it. Confirm the Metadata API is enabled on the server and that VizQL Data Service is available for the site, and that the signed-in Tableau user has permission on that data source.
   </Accordion>
 
   <Accordion title="Fields appear, but with no descriptions or formulas">
-    Types come from VizQL and descriptions, roles, and calculated-field formulas come from the Metadata API. If only the descriptive half is missing, the Metadata API is unavailable or the token's owner cannot read that content through it.
+    Types come from VizQL and descriptions, roles, and calculated-field formulas come from the Metadata API. If only the descriptive half is missing, the Metadata API is unavailable or the signed-in Tableau user cannot read that content through it.
   </Accordion>
 
   <Accordion title="Discovery only shows part of the site">
-    If `default_project_id` is set, only that project is discovered — clear it to see the whole site. Otherwise the token's owner simply cannot see the rest of the content.
+    If `projects` or `default_project_id` is set, only those projects are discovered — clear them to see the whole site. Otherwise the signed-in Tableau user simply cannot see the rest of the content.
+  </Accordion>
+
+  <Accordion title="No project on this site matches an entry">
+    An entry in `projects` is not a project the signed-in Tableau user can see. Check the spelling, use the path form (`Finance/Payroll`) for a nested project, and confirm the user has permission on it.
+  </Accordion>
+
+  <Accordion title="A query is refused as outside the connection's projects">
+    The data source exists but is in a project the connection is not limited to. Add its project to `projects`, or query a data source listed in the catalog.
   </Accordion>
 
   <Accordion title="Queries time out on large data sources">
