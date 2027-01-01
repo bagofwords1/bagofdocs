@@ -35,9 +35,11 @@ There are three ways to start.
 
 ### Ask in chat
 
-Describe what you want to hear about:
+Describe what you want to hear about, or what to look into:
 
 > _Every hour, tell me when Support has more than 3 open high priority tickets_
+
+> _Watch this conversion rate every 2 minutes, and if it goes below 0.6 check why_
 
 The agent writes the query and shows a card with the rule, the latest value and the schedule. Nothing is watched until you click **Start watching**. Click **Edit** to change it first, or **Discard** to drop it.
 
@@ -78,14 +80,19 @@ The form shows the latest value and says so if the rule already matches. An empt
 ## Set the schedule
 
 - **Daily** checks at a time you choose: every day, on weekdays or on set days. Times use the organization's timezone.
-- **Interval** checks every few minutes or hours. The shortest interval is 5 minutes unless an admin changed it. The first check runs right away.
+- **Interval** checks every few minutes or hours. The shortest interval is 1 minute unless an admin changed it. The first check runs right away.
 
 ## Choose what happens when it trips
 
 A watch **trips** when its rule is met. It trips once and stays tripped until a check no longer matches, so you aren't told again at every check.
 
 - **Notify me** puts the values under **Notifications**. You also get a direct message in Slack or Teams if your account there is verified, or an email if not.
-- **Run a prompt** starts a new session as you, with the matching rows. The prompt runs once per trip. Turn off **Run the prompt automatically** to get a notification with a **Run the prompt** button instead, and decide each time.
+- **Run a prompt** has the agent look into it as you, with the matching rows and a short summary of earlier checks. The prompt runs once per trip. Turn off **Run the prompt automatically** to get a notification with a **Run the prompt** button instead, and decide each time.
+
+For a watch made in a conversation, **Runs in** decides where the prompt runs:
+
+- **The conversation** it was made in, which is the default. The agent has everything said there so far. If the agent is already busy there, the prompt waits for it to finish. Anyone who can open the conversation sees what the run finds.
+- **A new session each time**, which keeps each trip separate. Watches on a saved query always do this.
 
 ![Notifications from a watch that tripped, ran its prompt and went back to normal](/images/watches/inbox.png)
 
@@ -93,9 +100,13 @@ A watch **trips** when its rule is met. It trips once and stays tripped until a 
   The prompt gets up to five matching rows. If **Allow LLM to See Data** is off, it gets the rule but not the values.
 </Note>
 
+A watch runs its prompt by itself up to 10 times in 24 hours. Watches that run in the same conversation count together. After that you still get the notification, with a **Run the prompt** button.
+
 ## Read a watch
 
-Open a watch to see its recent checks against the limit, every trip with a link to its session, its setup and its check history. **Check now** checks right away.
+The **Summary** of a conversation lists its watches, with their status and latest value. Click one to see its recent checks.
+
+On the **Automations** page, open a watch to see its recent checks against the limit, every trip with a link to its session, its setup and its check history. **Check now** checks right away.
 
 ![A tripped watch with its recent checks and trips](/images/watches/details.png)
 
@@ -140,10 +151,11 @@ Admins set these in **Settings → AI Settings**, under **Watches**.
 | Setting | Default |
 | --- | --- |
 | Watches | On |
-| Shortest interval (minutes) | 5 |
+| Shortest interval (minutes) | 1 |
 | Active watches per person | 20 |
 | Shortest interval when shared (minutes) | 60 |
 | People per shared watch | 50 |
+| Automatic prompt runs per day | 10 |
 | Keep watch history (days) | 90 |
 
 Admins can also open **Everyone's** on the **Watches** tab to see and pause other people's watches. Their values stay private.
